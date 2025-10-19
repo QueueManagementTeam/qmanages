@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Flow Management, Powered by Queue Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .iframe-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+        
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-family: Arial, sans-serif;
+            z-index: 9999;
+        }
+        
+        .spinner {
+            border: 3px solid #333;
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #dc3545;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div style="display: flex; align-items: center;">
+            <div class="spinner"></div>
+            <span>Loading...</span>
+        </div>
+    </div>
+    
+    <iframe 
+        id="contentFrame"
+        class="iframe-container"
+        src="https://script.google.com/macros/s/AKfycbzumTvReO80k_C9o5vear_JLZupECb56ECH7XoewBW4_ELZEaBaeqqsGGzxIzeYkWUp/exec"
+        allowfullscreen
+        allow="fullscreen *; autoplay; encrypted-media"
+        loading="eager"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads">
+    </iframe>
+
+    <script>
+        class FullscreenEmbed {
+            constructor() {
+                this.iframe = document.getElementById('contentFrame');
+                this.loading = document.getElementById('loading');
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.attemptFullscreen();
+                this.hideLoading();
+            }
+            
+            setupEventListeners() {
+                // Handle iframe load
+                this.iframe.addEventListener('load', () => {
+                    this.hideLoading();
+                    this.attemptFullscreen();
+                });
+                
+                // Handle fullscreen change
+                document.addEventListener('fullscreenchange', () => {
+                    if (!document.fullscreenElement) {
+                        // User exited fullscreen - retry after delay
+                        setTimeout(() => this.attemptFullscreen(), 100);
+                    }
+                });
+                
+                // Handle errors
+                this.iframe.addEventListener('error', (e) => {
+                    this.showError('Failed to load content. Please refresh the page.');
+                });
+                
+                // Prevent right-click and F11 interference
+                document.addEventListener('contextmenu', e => e.preventDefault());
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'F11' || (e.ctrlKey && e.key === 'f')) {
+                        e.preventDefault();
+                        this.attemptFullscreen();
+                    }
+                });
+            }
+            
+            async attemptFullscreen() {
+                try {
+                    if (!document.fullscreenElement) {
+                        await this.iframe.requestFullscreen();
+                    }
+                } catch (err) {
+                    console.warn('Fullscreen not supported or blocked:', err.message);
+                    // Don't show error to user - many browsers block auto-fullscreen
+                }
+            }
+            
+            hideLoading() {
+                setTimeout(() => {
+                    if (this.loading) {
+                        this.loading.style.display = 'none';
+                    }
+                }, 1000); // Minimum 1s loading display
+            }
+            
+            showError(message) {
+                this.loading.innerHTML = `<div class="error">${message}</div>`;
+                this.loading.style.display = 'flex';
+            }
+        }
+        
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => new FullscreenEmbed());
+        } else {
+            new FullscreenEmbed();
+        }
+    </script>
+</body>
+</html>
